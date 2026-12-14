@@ -3,7 +3,7 @@ import streamlit as st
 
 
 st.set_page_config(
-    page_title="InternMatch AI",
+    page_title="COD ALMIGHTY",
     page_icon="🎯",
     layout="wide"
 )
