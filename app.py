@@ -1,30 +1,15 @@
 from datetime import date
 import streamlit as st
+import ui
 
 
-st.set_page_config(
-    page_title="COD ALMIGHTY",
-    page_icon="🎯",
-    layout="wide"
-)
-
-st.sidebar.title("🎯 InternMatch AI")
-page = st.sidebar.radio(
-    "Navigation",
-    ["Home", "My Profile", "Find Internships", "Results"]
-)
+st.set_page_config(page_title="COD ALMIGHTY", page_icon="☢️", layout="wide")
+ui.apply_theme()
+ui.ICONS.update({"Home": "🏠", "My Profile": "🪖", "Results": "📡"})
+page = ui.sidebar(["Home", "My Profile", "Find Internships", "Results"])
 
 if page == "Home":
-    st.title("Welcome to InternMatch AI 👋")
-    st.write("Find internships that match your skills and interests.")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("Internships Found", "—")
-    col2.metric("Saved Internships", "—")
-    col3.metric("Applications", "—")
-
-    st.info("Complete your profile to get started.")
+    ui.dashboard()
 
 # Profile page
 elif page == "My Profile":
