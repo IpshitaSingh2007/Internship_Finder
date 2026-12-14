@@ -1,55 +1,25 @@
 
-import re
 import json
+import re
 from resume_parser import extract_resume_text
+from ollama_service import generate_resume_profile
 
-def build_profile(resume_text):
 
-    profile = {
-        "name": "",
-        "email": "",
-        "phone": "",
-        "education": [],
-        "skills": [],
-        "projects": [],
-        "experience": [],
-        "certifications": [],
-        "achievements": [],
-        "workshops": [],
-        "publications": []
-    }
+SECTION_NAMES = {
+    "education": ["education", "academic details"],
+    "skills": ["skills", "technical skills"],
+    "projects": ["projects", "personal projects"],
+    "experience": ["experience", "work experience", "internships"],
+    "certifications": ["certifications", "certificates"],
+    "achievements": ["achievements", "leadership & achievements"]
+}
 
-    email = re.search(
-        r'[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}',
-        resume_text
-    )
 
-    phone = re.search(
-        r'\+?\d[\d\s-]{8,14}\d',
-        resume_text
-    )
-
-    if email:
-        profile["email"] = email.group()
-
-    if phone:
-        profile["phone"] = phone.group().strip()
-
-    sections = {
-        "education": ["education", "academic details"],
-        "skills": ["skills", "technical skills"],
-        "projects": ["projects", "personal projects"],
-        "experience": ["experience", "work experience", "internships"],
-        "certifications": ["certifications", "certificates"],
-        "achievements": ["achievements", "leadership & achievements"],
-        "workshops": ["workshops & training", "workshops"],
-        "publications": ["publications", "research publications"]
-    }
-
+def extract_sections(text):
+    sections = {name: [] for name in SECTION_NAMES}
     current_section = None
 
-    for line in resume_text.splitlines():
-
+    for line in text.splitlines():
         cleaned = line.strip()
 
         if not cleaned:
@@ -57,38 +27,70 @@ def build_profile(resume_text):
 
         heading = cleaned.lower().strip(": ")
 
-        matched_section = None
-
-        for section, keywords in sections.items():
-            if heading in keywords:
-                matched_section = section
+        matched = None
+        for section, headings in SECTION_NAMES.items():
+            if heading in headings:
+                matched = section
                 break
 
-        if matched_section:
-            current_section = matched_section
+        if matched:
+            current_section = matched
             continue
 
+        # Stop collecting if a new section heading is encountered.
         if current_section:
-            profile[current_section].append(cleaned)
+            sections[current_section].append(cleaned)
 
-    lines = resume_text.splitlines()
+    return {
+        name: "\n".join(lines)
+        for name, lines in sections.items()
+    }
 
-    for line in lines:
+
+def build_profile(file_path):
+    resume_text = extract_resume_text(file_path)
+
+    if not resume_text:
+        raise ValueError("No text extracted from PDF.")
+
+    sections = extract_sections(resume_text)
+
+    profile = generate_resume_profile(
+        json.dumps(sections, ensure_ascii=False)
+    )
+
+    # Name is taken from the first non-empty line.
+    for line in resume_text.splitlines():
         cleaned = line.strip()
-
-        if cleaned and not cleaned.startswith(("•", "-", "◦")):
+        if cleaned:
             profile["name"] = cleaned
             break
+
+    # Never allow an education date to become an internship date.
+    education_dates = {
+        item.get("date", "").strip()
+        for item in profile.get("education", [])
+        if isinstance(item, dict) and item.get("date")
+    }
+
+    for job in profile.get("experience", []):
+        if isinstance(job, dict):
+            if job.get("date", "").strip() in education_dates:
+                job["date"] = ""
+
+            if "[Month Year" in job.get("date", ""):
+                job["date"] = ""
 
     return profile
 
 
 if __name__ == "__main__":
-
     file_path = input("Enter resume PDF path: ")
 
-    resume_text = extract_resume_text(file_path)
+    try:
+        profile = build_profile(file_path)
+        print("\nGenerated Resume Profile:\n")
+        print(json.dumps(profile, indent=4, ensure_ascii=False))
 
-    profile = build_profile(resume_text)
-
-    print(json.dumps(profile, indent=4, ensure_ascii=False))
+    except Exception as error:
+        print("Error:", error)
