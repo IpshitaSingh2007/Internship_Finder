@@ -1,12 +1,14 @@
 from datetime import date
 import streamlit as st
 import ui
+import resume_card
 
 
 st.set_page_config(page_title="COD ALMIGHTY", page_icon="☢️", layout="wide")
 ui.apply_theme()
 ui.ICONS.update({"Home": "🏠", "My Profile": "🪖", "Results": "📡"})
-page = ui.sidebar(["Home", "My Profile", "Find Internships", "Results"])
+ui.ICONS["Survivor Card"] = "\U0001FAAA"
+page = ui.sidebar(["Home", "My Profile", "Survivor Card", "Find Internships", "Results"])
 
 if page == "Home":
     ui.dashboard()
@@ -335,3 +337,6 @@ elif page == "Find Internships":
 elif page == "Results":
     st.title("Internship Results")
     st.info("Your discovered internships will appear here.")
+
+elif page == "Survivor Card":
+    resume_card.render()
