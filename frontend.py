@@ -2,6 +2,7 @@ from datetime import date
 import streamlit as st
 import ui
 import resume_card
+import requests
 
 
 st.set_page_config(page_title="COD ALMIGHTY", page_icon="☢️", layout="wide")
@@ -14,21 +15,115 @@ if page == "Home":
     ui.dashboard()
 
 # Profile page
+
 elif page == "My Profile":
     st.title("My Student Profile")
+    st.write("Upload your resume to generate your AI-powered student profile.")
 
-    name = st.text_input("Your Name")
-    year = st.selectbox(
-        "Current Year",
-        ["1st Year", "2nd Year", "3rd Year", "4th Year"]
-    )
-    skills = st.multiselect(
-        "Your Skills",
-        ["Python", "C", "C++", "Java", "HTML", "CSS", "SQL"]
-    )
+    API_URL = "http://127.0.0.1:5001"
 
-    if st.button("Save Profile"):
-        st.success("Profile details entered successfully!")
+    if "profile_id" not in st.session_state:
+        st.session_state.profile_id = None
+
+    if "profile_data" not in st.session_state:
+        st.session_state.profile_data = None
+
+    resume = st.file_uploader("Upload your resume (PDF)", type=["pdf"])
+
+    if st.button("Generate Profile Preview", type="primary"):
+        if resume is None:
+            st.warning("Please upload your resume first.")
+        else:
+            try:
+                response = requests.post(
+                    f"{API_URL}/api/profile/preview",
+                    files={
+                        "resume": (
+                            resume.name,
+                            resume.getvalue(),
+                            "application/pdf"
+                        )
+                    },
+                    timeout=180
+                )
+
+                result = response.json()
+
+                if response.ok and result.get("status") == "success":
+                    st.session_state.profile_data = result.get("profile")
+                    st.success("Profile generated successfully!")
+                else:
+                    st.error(result.get("message", "Profile generation failed."))
+
+            except requests.RequestException as e:
+                st.error(f"Could not connect to Flask backend: {e}")
+
+    if st.session_state.profile_data:
+        profile = st.session_state.profile_data
+
+        st.subheader("Review Your AI-Generated Profile")
+
+        edited = {}
+
+        for key, value in profile.items():
+            if isinstance(value, list):
+                edited[key] = st.text_area(
+                    key.replace("_", " ").title(),
+                    value="\n".join(
+                        str(item) if isinstance(item, str)
+                        else str(item)
+                        for item in value
+                    ),
+                    key=f"profile_{key}"
+                )
+                edited[key] = [
+                    item.strip()
+                    for item in edited[key].split("\n")
+                    if item.strip()
+                ]
+
+            elif isinstance(value, dict):
+                edited[key] = st.text_area(
+                    key.replace("_", " ").title(),
+                    value=str(value),
+                    key=f"profile_{key}"
+                )
+
+            else:
+                edited[key] = st.text_input(
+                    key.replace("_", " ").title(),
+                    value=str(value or ""),
+                    key=f"profile_{key}"
+                )
+
+        approved = st.checkbox("I have reviewed and approved my profile.")
+
+        if st.button("Save Approved Profile", type="primary"):
+            if not approved:
+                st.warning("Please approve your profile first.")
+            else:
+                try:
+                    response = requests.post(
+                        f"{API_URL}/api/profile/save",
+                        json={
+                            "approved": True,
+                            "profile": edited
+                        },
+                        timeout=30
+                    )
+
+                    result = response.json()
+
+                    if response.ok:
+                        st.session_state.profile_id = result["profile_id"]
+                        st.success("Your profile has been saved!")
+                        st.write("Profile ID:", result["profile_id"])
+                    else:
+                        st.error(result.get("message", "Could not save profile."))
+
+                except requests.RequestException as e:
+                    st.error(f"Could not connect to Flask backend: {e}")
+
 
 # Search page
 
