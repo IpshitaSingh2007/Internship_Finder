@@ -1,0 +1,22 @@
+{
+    "internships": [
+        {
+            "title": "Software Development Engineering (Web)",
+            "company": "AevorintaAI",
+            "location": "Work from home",
+            "skills": "CSS, HTML, Java, JavaScript, jQuery, MySQL, PHP, Python",
+            "duration": "6 months",
+            "stipend": "\u20b915,000 - \u20b920,000/month",
+            "application_link": "https://internshala.com/internship/detail/work-from-home-software-development-engineering-web-internship-at-aevorintaai1795512329"
+        },
+        {
+            "title": "Full Stack Development",
+            "company": "Incubyte",
+            "location": "Work from home",
+            "skills": "Data Structures, Git, Java, Object Oriented Programming (OOP), React, REST API, Ruby on Rails",
+            "duration": "6 months",
+            "stipend": "\u20b925,000/month",
+            "application_link": "https://internshala.com/internship/detail/work-from-home-full-stack-development-internship-at-incubyte1796199067"
+        }
+    ]
+}
